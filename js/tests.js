@@ -6,6 +6,19 @@ import {
   estimateBpm, processWindow, fft, BpmSmoother, BUFFER_SEC,
 } from './signal.js';
 import { METHODS } from './methods.js';
+import {
+  faceFit, MotionMeter, confidence, SessionStats, formatDuration, MOTION_MAX, SNR_GOOD_DB, SNR_FAIR_DB,
+} from './guide.js';
+
+/** 478 landmarks normalizados numa elipse de largura w (px) centrada em (cx, cy). */
+function synthFace(cx, cy, w, vw, vh) {
+  const pts = [];
+  for (let i = 0; i < 478; i++) {
+    const a = (2 * Math.PI * i) / 478;
+    pts.push({ x: (cx + (w / 2) * Math.cos(a)) / vw, y: (cy + 0.65 * w * Math.sin(a)) / vh });
+  }
+  return pts;
+}
 
 // PRNG determinístico (mulberry32) + gaussiana (Box–Muller)
 function rng(seed) {
@@ -204,6 +217,59 @@ export function runTests() {
     [70, 72, 200, 71, 73].forEach((b) => sm.push({ bpm: b, snrDb: 3 }));
     sm.push({ bpm: 30, snrDb: -5 });
     add('Suavizador: mediana e descarte de SNR < 0', '72', f2(sm.value(), 0), sm.value() === 72);
+  }
+
+  // ---------------------------------------------------------------- fluxo guiado (guide.js)
+
+  // 12) Enquadramento do rosto
+  {
+    const VW = 640, VH = 480, m = Math.min(VW, VH);
+    const ok = faceFit(synthFace(VW / 2, VH / 2, 0.5 * m, VW, VH), VW, VH);
+    add('Enquadramento: rosto centralizado, tamanho bom', 'ok', ok.reason, ok.ok && ok.reason === 'ok');
+    const far = faceFit(synthFace(VW / 2, VH / 2, 0.2 * m, VW, VH), VW, VH).reason;
+    const near = faceFit(synthFace(VW / 2, VH / 2, 0.85 * m, VW, VH), VW, VH).reason;
+    const off = faceFit(synthFace(VW * 0.8, VH / 2, 0.5 * m, VW, VH), VW, VH).reason;
+    const none = faceFit(null, VW, VH).reason;
+    add('Enquadramento: longe / perto / fora do centro / sem rosto', 'far / near / off / none',
+      `${far} / ${near} / ${off} / ${none}`, far === 'far' && near === 'near' && off === 'off' && none === 'none');
+    const portrait = faceFit(synthFace(240, 320, 0.5 * 480, 480, 640), 480, 640);
+    add('Enquadramento: vídeo em pé (480×640)', 'ok', portrait.reason, portrait.ok);
+  }
+
+  // 13) Medidor de movimento
+  {
+    const r = rng(5);
+    const still = new MotionMeter(), moving = new MotionMeter();
+    for (let i = 0; i < 90; i++) {
+      const t = i / 30;
+      still.push({ cx: 320 + r.n() * 0.3, cy: 240 + r.n() * 0.3, w: 200 }, t);           // jitter de ~0,3 px
+      moving.push({ cx: 320 + 100 * Math.sin(2 * Math.PI * 0.5 * t), cy: 240, w: 200 }, t); // balança a cabeça
+    }
+    add('Movimento: parado (jitter) vs. balançando a cabeça', `< ${MOTION_MAX} / > ${MOTION_MAX}`,
+      `${f2(still.value, 3)} / ${f2(moving.value, 3)}`, still.value < MOTION_MAX && moving.value > MOTION_MAX);
+  }
+
+  // 14) Confiança em palavras (3 níveis + movimento com prioridade)
+  {
+    const lv = [SNR_GOOD_DB, SNR_GOOD_DB - 0.01, SNR_FAIR_DB, SNR_FAIR_DB - 0.01, NaN].map((s) => confidence(s, 0).level);
+    add('Confiança: limiares de SNR (5 / 4,99 / 0 / −0,01 / NaN)', 'good / fair / fair / bad / bad',
+      lv.join(' / '), lv.join() === 'good,fair,fair,bad,bad');
+    const c = confidence(15, MOTION_MAX * 2);
+    add('Confiança: movimento tem prioridade sobre SNR alto', 'motion ("Muito movimento")',
+      `${c.level} ("${c.text}")`, c.level === 'motion' && c.text === 'Muito movimento' && !c.reliable);
+  }
+
+  // 15) Resumo da sessão e formatação da duração
+  {
+    const s = new SessionStats();
+    [70, 72, 74].forEach((b) => s.add(b, 0.25));
+    s.add(NaN, 0.25);
+    const sum = s.summary(72), empty = new SessionStats().summary(30);
+    add('Resumo: média dos BPMs confiáveis', 'média 72, 0,75 s confiáveis, vazio → null',
+      `média ${f2(sum.meanBpm, 1)}, ${f2(sum.reliableSec)} s, vazio → ${empty.meanBpm}`,
+      sum.meanBpm === 72 && Math.abs(sum.reliableSec - 0.75) < 1e-9 && empty.meanBpm === null);
+    const d = [45, 72, 120].map(formatDuration);
+    add('Duração por extenso', '45 s / 1 min 12 s / 2 min', d.join(' / '), d.join('|') === '45 s|1 min 12 s|2 min');
   }
 
   return rows;

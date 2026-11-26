@@ -20,8 +20,23 @@ O app é HTML/CSS/JavaScript puro: não tem backend, build nem dependências ins
    - detrend linear;
    - Butterworth passa-banda de 0,7 a 4 Hz, ordem 3, fase zero, com coeficientes calculados em JS;
    - FFT dos últimos 10 s (janela de Hann, zero-padding ≥ 8x, interpolação do pico), que dá o BPM e o SNR.
-5. **Qualidade**: pelo SNR. Vermelho abaixo de 0 dB, âmbar de 0 a 5 dB, verde a partir de 5 dB.
-   O BPM exibido é a mediana das últimas 5 estimativas com SNR ≥ 0 dB.
+5. **Confiança**, em palavras: "Medida confiável" (SNR ≥ 5 dB), "Medida razoável" (0 a 5 dB) e
+   "Sinal fraco: melhore a luz" (< 0 dB). "Muito movimento" tem prioridade quando a cabeça se mexe demais.
+   O BPM exibido é a mediana das últimas 5 estimativas com SNR ≥ 0 dB. Os limiares ficam em `js/guide.js`.
+
+## Fluxo da interface
+
+`Início → Posicionar → Calibrar (10 s) → Medindo → Resumo`
+
+- **Posicionar**: contorno oval sobre o vídeo. Fica cinza sem rosto, vermelho com o rosto fora do centro, longe ou
+  perto demais, e verde quando está bom. Com o rosto bom por 1 s, a calibração começa.
+- **Calibrar**: contagem regressiva de 10 s. A onda do pulso aparece a partir de 2 s.
+- **Medindo**: BPM grande, coração no ritmo, onda e confiança em palavras.
+- Se o rosto sumir por mais de 2 s, o buffer é zerado e o app volta a **Posicionar** com um aviso.
+- **Parar** mostra o resumo: média dos BPMs com "Medida confiável" e a duração.
+- Os detalhes técnicos (método, SNR, fps, detector, exposição/WB, CSV) ficam no painel **Modo pesquisa**,
+  oculto por padrão. Para mostrá-lo, abra o app com `?pesquisa=1` na URL
+  (ex.: `https://<seu-usuario>.github.io/rppg-web/?pesquisa=1`). A chave é a constante `RESEARCH_PARAM` em `js/main.js`.
 
 | Método | Ideia |
 |---|---|
@@ -33,15 +48,16 @@ O app é HTML/CSS/JavaScript puro: não tem backend, build nem dependências ins
 
 ```
 index.html        interface
-css/style.css     estilos (mobile-first, claro/escuro)
-js/main.js        orquestração (loop por frame + DSP periódico)
+css/style.css     estilos (mobile-first, tema escuro)
+js/main.js        orquestração (estados do fluxo, loop por frame + DSP periódico)
 js/capture.js     câmera, trava de exposição/WB, loop requestVideoFrameCallback (fallback rAF)
 js/roi.js         FaceLandmarker, índices das ROIs, máscara e média RGB
 js/methods.js     GREEN, CHROM, POS — metodo([R, G, B], fs) → pulso
 js/signal.js      reamostragem, detrend, Butterworth/filtfilt, FFT, BPM, SNR
 js/recorder.js    gravação por frame e exportação CSV
-js/ui.js          BPM, qualidade, onda, overlay, status
-js/tests.js       testes sintéticos do DSP
+js/guide.js       regras do fluxo: enquadramento, movimento, confiança, resumo (e seus limiares)
+js/ui.js          telas, indicador de estado, contorno oval, contagem, BPM, onda, Modo pesquisa
+js/tests.js       testes sintéticos do DSP e do fluxo guiado
 tests.html        roda os testes no navegador
 tools/            servidor local e executor de testes (Node, opcionais)
 ```
@@ -65,7 +81,8 @@ node tools/run-tests.mjs      # headless, no terminal
 
 Ou abra `http://localhost:8000/tests.html` no navegador.
 
-Para depurar, `?delegate=cpu` na URL força o FaceLandmarker a usar a CPU.
+Parâmetros de URL: `?pesquisa=1` mostra o **Modo pesquisa**; `?delegate=cpu` força o FaceLandmarker a usar a CPU
+(podem ser combinados: `?pesquisa=1&delegate=cpu`).
 
 ## Publicar no GitHub Pages
 
@@ -78,13 +95,13 @@ Para depurar, `?delegate=cpu` na URL força o FaceLandmarker a usar a CPU.
 3. Em **Build and deployment → Source**, escolha **Deploy from a branch**. Selecione a branch **main** e a pasta **/ (root)**, e clique em **Save**.
 4. Em um ou dois minutos o site fica em `https://<seu-usuario>.github.io/rppg-web/`.
    O GitHub Pages já usa HTTPS, então a câmera funciona no celular.
-5. Abra o link no celular, toque em **Iniciar** e permita a câmera.
+5. Abra o link no celular, toque em **Medir batimentos** e permita a câmera.
 
 O arquivo `.nojekyll` impede o GitHub Pages de processar o site com Jekyll.
 
 ## Exportar os dados (CSV)
 
-O botão **Exportar CSV** baixa a gravação. No iPhone, abre o menu de compartilhar ("Salvar em Arquivos").
+O botão **Exportar CSV** (no **Modo pesquisa**, com `?pesquisa=1`) baixa a gravação. No iPhone, abre o menu de compartilhar ("Salvar em Arquivos").
 O arquivo tem uma linha por frame:
 
 | Coluna | Conteúdo |
@@ -104,7 +121,7 @@ Como os timestamps são reais (fps variável), reamostre antes de analisar, como
 - Luz piscando (algumas lâmpadas LED), movimento, fala e mudanças automáticas de exposição (no iOS) degradam o sinal.
 - Peles mais escuras e pouca luz reduzem a amplitude do pulso. Compare CHROM e POS.
 - O SNR mede a "limpeza" do pico, não se ele está certo: uma interferência periódica forte também pode dar SNR alto.
-- Os primeiros 10 s servem de calibração. Um BPM só aparece depois disso.
+- Os primeiros 10 s servem de calibração (contagem regressiva). Um BPM só aparece depois disso.
 
 ## Créditos
 
