@@ -1,5 +1,5 @@
 // Processamento de sinal rPPG — sem dependências de DOM (roda no navegador e no Node).
-// Pipeline (igual ao rppg/signal_processing.py da referência):
+// Pipeline:
 //   reamostragem uniforme -> método (GREEN/CHROM/POS) -> detrend linear -> passa-banda -> FFT -> BPM + SNR
 
 export const FS = 30;              // Hz, taxa da grade uniforme
@@ -221,7 +221,7 @@ export function getBandpass(fs = FS, band = BAND, order = FILTER_ORDER) {
   return sosCache.get(key);
 }
 
-/** Passa-banda Butterworth de fase zero (equivale ao bandpass() da referência). */
+/** Passa-banda Butterworth de fase zero (equivale a scipy.signal.sosfiltfilt). */
 export function bandpass(x, fs = FS, band = BAND, order = FILTER_ORDER) {
   return sosfiltfilt(getBandpass(fs, band, order), x);
 }
@@ -287,7 +287,7 @@ export function estimateBpm(pulse, fs = FS, band = BAND, nfftFactor = 8, tolHz =
     if (freqs[k] >= band[0] && freqs[k] <= band[1] && (best < 0 || power[k] > power[best])) best = k;
   }
   if (best < 0) return null;
-  // interpolação parabólica do pico (extra em relação à referência)
+  // interpolação parabólica do pico
   let delta = 0;
   if (best > 0 && best < nb - 1) {
     const a = power[best - 1], b = power[best], c = power[best + 1];

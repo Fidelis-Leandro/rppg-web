@@ -1,5 +1,5 @@
 // Rosto (MediaPipe FaceLandmarker) e ROIs: testa e bochechas.
-// Índices do mesh de 478 pontos — os mesmos de rppg/roi.py (AndreAzevedoCoder/heartbeat).
+// Os polígonos usam índices do mesh de 478 pontos do Face Landmarker.
 
 const MP_VERSION = '0.10.14';
 const MP_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}`;
