@@ -17,6 +17,10 @@ const GPU_TOO_SLOW_MS = 150;    // watchdog: GPU mais lenta que isso cai para CP
 const WAVE_MIN_SEC = 2;         // a onda aparece com este tanto de dados, antes do BPM (que exige ANALYSIS_SEC)
 const FACE_MISSING_HINT_MS = 400;
 
+// "Modo pesquisa" (método, SNR, fps, exportar CSV…) fica oculto; aparece só com ?pesquisa=1 na URL.
+const RESEARCH_PARAM = 'pesquisa';
+const RESEARCH_ENABLED = new URLSearchParams(location.search).get(RESEARCH_PARAM) === '1';
+
 const ui = new UI();
 const recorder = new Recorder();
 const sampler = new RoiSampler();
@@ -350,6 +354,8 @@ document.addEventListener('visibilitychange', () => {
     if (measuring()) backToPositioning('A medição foi pausada porque o app saiu da tela. Centralize o rosto para continuar.');
   }
 });
+
+document.getElementById('research').hidden = !RESEARCH_ENABLED;
 
 if (!window.isSecureContext) {
   ui.message('A câmera só funciona em HTTPS ou em localhost.', 'bad');

@@ -34,7 +34,9 @@ O app é HTML/CSS/JavaScript puro: não tem backend, build nem dependências ins
 - **Medindo**: BPM grande, coração no ritmo, onda e confiança em palavras.
 - Se o rosto sumir por mais de 2 s, o buffer é zerado e o app volta a **Posicionar** com um aviso.
 - **Parar** mostra o resumo: média dos BPMs com "Medida confiável" e a duração.
-- Os detalhes técnicos (método, SNR, fps, detector, exposição/WB, CSV) ficam no painel **Modo pesquisa**.
+- Os detalhes técnicos (método, SNR, fps, detector, exposição/WB, CSV) ficam no painel **Modo pesquisa**,
+  oculto por padrão. Para mostrá-lo, abra o app com `?pesquisa=1` na URL
+  (ex.: `https://<seu-usuario>.github.io/rppg-web/?pesquisa=1`). A chave é a constante `RESEARCH_PARAM` em `js/main.js`.
 
 | Método | Ideia |
 |---|---|
@@ -79,7 +81,8 @@ node tools/run-tests.mjs      # headless, no terminal
 
 Ou abra `http://localhost:8000/tests.html` no navegador.
 
-Para depurar, `?delegate=cpu` na URL força o FaceLandmarker a usar a CPU.
+Parâmetros de URL: `?pesquisa=1` mostra o **Modo pesquisa**; `?delegate=cpu` força o FaceLandmarker a usar a CPU
+(podem ser combinados: `?pesquisa=1&delegate=cpu`).
 
 ## Publicar no GitHub Pages
 
@@ -98,7 +101,7 @@ O arquivo `.nojekyll` impede o GitHub Pages de processar o site com Jekyll.
 
 ## Exportar os dados (CSV)
 
-O botão **Exportar CSV** (no **Modo pesquisa**) baixa a gravação. No iPhone, abre o menu de compartilhar ("Salvar em Arquivos").
+O botão **Exportar CSV** (no **Modo pesquisa**, com `?pesquisa=1`) baixa a gravação. No iPhone, abre o menu de compartilhar ("Salvar em Arquivos").
 O arquivo tem uma linha por frame:
 
 | Coluna | Conteúdo |
