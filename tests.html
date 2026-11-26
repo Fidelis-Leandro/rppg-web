@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Testes do DSP</title>
+  <style>
+    :root { --bg:#f6f7f9; --text:#15171a; --muted:#5d6470; --border:#dcdfe5; --ok:#1f9d55; --bad:#d93c43; color-scheme: light dark; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0f1115; --text:#eceef2; --muted:#9aa1ad; --border:#2b3039; --ok:#34c46f; --bad:#ff5a5f; } }
+    :root[data-theme="dark"] { --bg:#0f1115; --text:#eceef2; --muted:#9aa1ad; --border:#2b3039; --ok:#34c46f; --bad:#ff5a5f; }
+    body { margin:0; padding:16px; background:var(--bg); color:var(--text); font:15px/1.4 system-ui, sans-serif; }
+    h1 { font-size:1.2rem; }
+    .wrap { overflow-x:auto; }
+    table { border-collapse:collapse; width:100%; min-width:560px; }
+    th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--border); vertical-align:top; }
+    th { color:var(--muted); font-weight:600; }
+    td.r { font-weight:700; }
+    td.ok { color:var(--ok); } td.bad { color:var(--bad); }
+    #summary { font-weight:700; }
+  </style>
+</head>
+<body>
+  <h1>Testes sintéticos do DSP (sem câmera)</h1>
+  <p id="summary">Rodando…</p>
+  <div class="wrap">
+    <table>
+      <thead><tr><th>Teste</th><th>Esperado</th><th>Obtido</th><th>Resultado</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <script type="module">
+    import { runTests } from './js/tests.js';
+    const t0 = performance.now();
+    const rows = runTests();
+    const ms = performance.now() - t0;
+    const tb = document.getElementById('rows');
+    for (const r of rows) {
+      const tr = document.createElement('tr');
+      for (const v of [r.name, r.expected, r.got]) tr.appendChild(Object.assign(document.createElement('td'), { textContent: v }));
+      tr.appendChild(Object.assign(document.createElement('td'), {
+        textContent: r.pass ? 'PASSOU' : 'FALHOU', className: `r ${r.pass ? 'ok' : 'bad'}`,
+      }));
+      tb.appendChild(tr);
+    }
+    const failed = rows.filter((r) => !r.pass).length;
+    const s = document.getElementById('summary');
+    s.textContent = `${rows.length - failed}/${rows.length} passaram (${ms.toFixed(0)} ms)`;
+    s.style.color = failed ? 'var(--bad)' : 'var(--ok)';
+    document.body.dataset.done = failed ? 'fail' : 'pass';
+  </script>
+</body>
+</html>

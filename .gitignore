@@ -1,0 +1,15 @@
+# Sistema / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Node (não há dependências, mas por segurança)
+node_modules/
+
+# Dados exportados e perfis de teste
+*.csv
+.chrome-profile*/
+
+# Referência Python (fica fora do projeto)
+referencia/

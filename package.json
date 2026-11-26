@@ -1,0 +1,10 @@
+{
+  "name": "rppg-web",
+  "private": true,
+  "type": "module",
+  "description": "Medição de batimentos cardíacos pela câmera (rPPG) no navegador — sem dependências.",
+  "scripts": {
+    "test": "node tools/run-tests.mjs",
+    "serve": "node tools/serve.mjs"
+  }
+}

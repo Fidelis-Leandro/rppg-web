@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+  <meta name="description" content="Medição experimental de batimentos cardíacos pela câmera (rPPG), direto no navegador.">
+  <title>Pulso pela câmera</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23e5484d' d='M16 28s-11-6.6-11-15a6 6 0 0 1 11-3.3A6 6 0 0 1 27 13c0 8.4-11 15-11 15z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <h1>Pulso pela câmera</h1>
+      <p class="disclaimer" role="note">
+        <strong>Não é um dispositivo médico.</strong> Uso educacional e experimental. Não use para diagnóstico.
+      </p>
+    </header>
+
+    <section class="stage" id="stage" aria-label="Vídeo da câmera">
+      <video id="video" playsinline muted autoplay></video>
+      <canvas id="overlay" aria-hidden="true"></canvas>
+      <div class="placeholder" id="placeholder">
+        <p>Toque em <strong>Iniciar</strong> e permita o uso da câmera frontal.</p>
+      </div>
+    </section>
+
+    <section class="readout" aria-live="polite">
+      <div class="bpm-box">
+        <span class="bpm" id="bpm">—</span>
+        <span class="unit">BPM</span>
+      </div>
+      <div class="quality" id="quality" data-level="idle">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="quality-text">Aguardando</span>
+        <span class="snr" id="snr"></span>
+      </div>
+      <div class="warmup" id="warmup" hidden>
+        <div class="warmup-bar" id="warmup-bar"></div>
+      </div>
+    </section>
+
+    <canvas class="wave" id="wave" aria-label="Onda do pulso (últimos 6 segundos)"></canvas>
+
+    <section class="controls">
+      <fieldset class="methods">
+        <legend>Método</legend>
+        <label><input type="radio" name="method" value="green"><span>GREEN</span></label>
+        <label><input type="radio" name="method" value="chrom"><span>CHROM</span></label>
+        <label><input type="radio" name="method" value="pos" checked><span>POS</span></label>
+      </fieldset>
+      <div class="buttons">
+        <button id="btn-start" class="primary" type="button">Iniciar</button>
+        <button id="btn-export" type="button" disabled>Exportar CSV</button>
+      </div>
+      <p class="message" id="message" hidden></p>
+    </section>
+
+    <details class="status" open>
+      <summary>Status</summary>
+      <dl>
+        <dt>Modelo de rosto</dt><dd data-status="model">—</dd>
+        <dt>Câmera</dt><dd data-status="camera">—</dd>
+        <dt>Loop</dt><dd data-status="loop">—</dd>
+        <dt>Taxa de quadros</dt><dd data-status="fps">—</dd>
+        <dt>Exposição</dt><dd data-status="exposure">—</dd>
+        <dt>Balanço de branco</dt><dd data-status="wb">—</dd>
+      </dl>
+    </details>
+
+    <details class="tips">
+      <summary>Dicas para uma boa medição</summary>
+      <ul>
+        <li>Luz frontal, forte e estável. Evite luz piscando e contraluz.</li>
+        <li>Apoie o celular e fique parado, sem falar, a uns 40–60 cm da câmera.</li>
+        <li>Deixe a testa e as bochechas visíveis (sem franja, óculos escuros ou mão no rosto).</li>
+        <li>Espere os primeiros 10 s de calibração. O indicador verde significa sinal limpo.</li>
+        <li>Compare os métodos: POS e CHROM costumam ser mais robustos que GREEN.</li>
+      </ul>
+    </details>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
